@@ -1,0 +1,10 @@
+<nav class="nav-menu">
+    <ul>
+        <li><NavLink href="/" Match="NavLinkMatch.All">Dashboard</NavLink></li>
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <li><NavLink href="/miembros">Miembros</NavLink></li>
+            </Authorized>
+        </AuthorizeView>
+    </ul>
+</nav>

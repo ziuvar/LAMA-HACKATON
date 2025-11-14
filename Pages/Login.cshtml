@@ -1,0 +1,59 @@
+@page
+@model LamaMembers.App.Pages.LoginModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesion - L.A.M.A.</title>
+    <link href="css/app.css" rel="stylesheet" />
+</head>
+<body class="login-body">
+    <section class="login-card">
+        <header>
+            <h2>Ingreso seguro</h2>
+            <p>Usa una de las credenciales fijas para acceder al panel.</p>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <p class="error-text">@Model.ErrorMessage</p>
+        }
+
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+            <div class="form-group">
+                <label for="username">Usuario</label>
+                <input id="username" name="Input.Username" class="input-text" placeholder="correo@lama.co" />
+            </div>
+            <div class="form-group">
+                <label for="password">Contrasena</label>
+                <input id="password" name="Input.Password" type="password" class="input-text" placeholder="********" />
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Ingresar</button>
+        </form>
+
+        @{
+            var encodedReturnUrl = System.Uri.EscapeDataString(Model.ReturnUrl ?? "/");
+        }
+        <div class="social-login">
+            <p>Ingresar con redes sociales simuladas:</p>
+            <div class="social-buttons">
+                <a class="btn btn-social btn-google" href="@($"/auth/social/google?returnUrl={encodedReturnUrl}")">Google</a>
+                <a class="btn btn-social btn-facebook" href="@($"/auth/social/facebook?returnUrl={encodedReturnUrl}")">Facebook</a>
+            </div>
+            <small>En Azure AD B2C, estos botones redirigiran al flujo real configurado por proveedor.</small>
+        </div>
+
+        <section class="login-hint">
+            <p><strong>Admin:</strong> admin@lama.co / Admin123!</p>
+            <p><strong>Operaciones:</strong> operaciones@lama.co / Ops123!</p>
+        </section>
+    </section>
+</body>
+</html>

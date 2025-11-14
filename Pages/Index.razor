@@ -1,0 +1,242 @@
+@page "/"
+@attribute [Authorize]
+@using LamaMembers.App.Dtos
+@inject MiembroService Service
+
+<h3>Dashboard operativo</h3>
+<p class="muted-text">Resumen accionable del capitulo con cifras en tiempo real e insights automaticos.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="error-text">@error</p>
+}
+
+@if (isLoading)
+{
+    <div class="dashboard-skeleton">Cargando resumen...</div>
+}
+else if (stats is null)
+{
+    <p>No se pudo cargar el dashboard.</p>
+}
+else
+{
+    <div class="metrics-grid">
+        <div class="metric-card metric-card-primary">
+            <span class="metric-label">Total de miembros</span>
+            <span class="metric-value">@stats.TotalMiembros</span>
+            <span class="metric-trend">@FormatTrend(stats.CrecimientoPorcentual) vs mes anterior</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Nuevos 30 dias</span>
+            <span class="metric-value">@stats.NuevosUltimoMes</span>
+            <span class="metric-sub">Altas registradas</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Full Colors</span>
+            <span class="metric-value">@stats.FullColors</span>
+            <span class="metric-sub">Miembros consolidados</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Rockets</span>
+            <span class="metric-value">@stats.Rockets</span>
+            <span class="metric-sub">Lideres operativos</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Prospectos</span>
+            <span class="metric-value">@stats.Prospectos</span>
+            <span class="metric-sub">En pipeline de ingreso</span>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="dashboard-section">
+            <header>
+                <h4>Distribucion por rangos</h4>
+                <small>@(stats.Rangos.Count == 0 ? "Anade miembros para ver el detalle" : "Base compuesta por todos los rangos")</small>
+            </header>
+            @if (stats.Rangos.Any())
+            {
+                <div class="distribution-list">
+                    @foreach (var rango in stats.Rangos)
+                    {
+                        <div class="distribution-row">
+                            <div class="distribution-info">
+                                <span class="distribution-name">@rango.Nombre</span>
+                                <span class="distribution-qty">@rango.Valor miembros</span>
+                            </div>
+                            <div class="distribution-bar">
+                                <div class="distribution-bar-fill" style="width:@GetDistributionWidth(rango)"></div>
+                            </div>
+                            <span class="distribution-percent">@rango.Porcentaje.ToString("0.0")%</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="muted-text">Sin datos de rangos por ahora.</p>
+            }
+        </section>
+
+        <section class="dashboard-section">
+            <header>
+                <h4>Ciudades principales</h4>
+                <small>Top 6 localidades con mayor presencia</small>
+            </header>
+            @if (stats.Ciudades.Any())
+            {
+                <ul class="city-list">
+                    @foreach (var ciudad in stats.Ciudades)
+                    {
+                        <li>
+                            <div>
+                                <strong>@ciudad.Nombre</strong>
+                                <small>@ciudad.Porcentaje.ToString("0.0")% del total</small>
+                            </div>
+                            <span>@ciudad.Valor</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="muted-text">Todavia no hay actividad geografica.</p>
+            }
+        </section>
+
+        <section class="dashboard-section trend-section">
+            <header>
+                <h4>Tendencia de altas (ultimos 6 meses)</h4>
+                <small>Seguimiento mensual de nuevas incorporaciones</small>
+            </header>
+            @if (stats.TendenciaAltas.Any())
+            {
+                <div class="trend-chart">
+                    @foreach (var punto in stats.TendenciaAltas)
+                    {
+                        <div class="trend-column">
+                            <div class="trend-bar" style="height:@GetTrendHeight(punto.Valor)">
+                                <span>@punto.Valor</span>
+                            </div>
+                            <span class="trend-label">@punto.Label</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="muted-text">Aun no se registran altas recientes.</p>
+            }
+        </section>
+
+        <section class="dashboard-section insights-section">
+            <header>
+                <h4>Insights accionables</h4>
+                <small>Resumen generado a partir de los datos actuales</small>
+            </header>
+            @if (stats.Insights.Any())
+            {
+                <ul class="insights-list">
+                    @foreach (var insight in stats.Insights)
+                    {
+                        <li>
+                            <strong>@insight.Titulo</strong>
+                            <p>@insight.Detalle</p>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="muted-text">No hay insights disponibles.</p>
+            }
+        </section>
+
+        <section class="dashboard-section reports-section">
+            <header>
+                <h4>Reportes ejecutivos</h4>
+                <small>Se generan incluso con datos simulados para seguimiento</small>
+            </header>
+            <div class="reports-grid">
+                @foreach (var reporte in stats.Reportes)
+                {
+                    <article class="report-card @ReportClass(reporte.Categoria)">
+                        <span class="report-tag">@reporte.Categoria</span>
+                        <h5>@reporte.Titulo</h5>
+                        <p>@reporte.Descripcion</p>
+                    </article>
+                }
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private DashboardStatsDto? stats;
+    private bool isLoading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardAsync();
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        try
+        {
+            isLoading = true;
+            stats = await Service.GetDashboardAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"No se pudo cargar el dashboard: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private static string FormatTrend(double value)
+        => value >= 0 ? $"+{value:F1}%" : $"{value:F1}%";
+
+    private string GetDistributionWidth(CategoryStatDto stat)
+    {
+        if (stats?.Rangos is null || stats.Rangos.Count == 0)
+            return "5%";
+
+        var max = stats.Rangos.Max(r => r.Valor);
+        if (max == 0)
+            return "5%";
+
+        var width = Math.Max(5, (int)Math.Round((double)stat.Valor / max * 100));
+        return $"{width}%";
+    }
+
+    private string GetTrendHeight(int value)
+    {
+        if (stats?.TendenciaAltas is null || stats.TendenciaAltas.Count == 0)
+            return "10%";
+
+        var max = stats.TendenciaAltas.Max(t => t.Valor);
+        if (max == 0)
+            return "10%";
+
+        var height = Math.Max(10, (int)Math.Round((double)value / max * 100));
+        return $"{height}%";
+    }
+
+    private static string ReportClass(string? categoria)
+    {
+        return categoria?.ToLowerInvariant() switch
+        {
+            "rangos" => "report-card-accent",
+            "territorial" => "report-card-secondary",
+            "crecimiento" => "report-card-success",
+            "alerta" => "report-card-alert",
+            _ => "report-card-accent"
+        };
+    }
+}

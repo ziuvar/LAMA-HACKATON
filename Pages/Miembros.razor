@@ -1,0 +1,269 @@
+@page "/miembros"
+@attribute [Authorize(Roles = "Admin")]
+@inject MiembroService Service
+@inject NavigationManager Nav
+@inject Microsoft.JSInterop.IJSRuntime JSRuntime
+
+<h3>Miembros</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <p style="color:red">@error</p>
+}
+
+<div class="toolbar">
+    <input class="input-text" style="min-width:220px"
+           @bind="search" placeholder="Buscar por nombre, correo o placa..." />
+
+    <select class="input-select" @bind="ciudad">
+        <option value="">Todas las ciudades</option>
+        <option>Medellin</option>
+        <option>Bogota</option>
+        <option>Cali</option>
+    </select>
+
+    <select class="input-select" @bind="rango">
+        <option value="">Todos los rangos</option>
+        <option>Full Color</option>
+        <option>Rockets</option>
+        <option>Prospect</option>
+    </select>
+
+    <select class="input-select" @bind="sort">
+        <option value="nombre">Nombre A-Z</option>
+        <option value="-nombre">Nombre Z-A</option>
+        <option value="apellido">Apellido A-Z</option>
+        <option value="-apellido">Apellido Z-A</option>
+    </select>
+
+    <button class="btn btn-primary" @onclick="Load">Buscar</button>
+    <button class="btn btn-secondary" @onclick="Nuevo">Nuevo</button>
+</div>
+
+<div class="toolbar">
+    <a class="btn btn-secondary" href="@exportUrl" target="_blank">Exportar CSV</a>
+
+    <div>
+        <span class="badge">Importar CSV</span>
+        <InputFile OnChange="OnFileSelected" />
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p>Cargando...</p>
+}
+else if (items is null || items.Count == 0)
+{
+    <p>No hay miembros que coincidan con los filtros.</p>
+}
+else
+{
+    <table class="table members-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Miembro</th>
+                <th>Contacto</th>
+                <th>Ubicacion</th>
+                <th>Moto</th>
+                <th>Documentos y emergencias</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var m in items)
+        {
+            <tr>
+                <td>
+                    <div class="member-id">@FormatNumero(m)</div>
+                    <span class="status-chip @StatusClass(m.Estatus)">@m.Estatus</span>
+                </td>
+                <td>
+                    <div class="member-name">@m.Nombre @m.Apellido</div>
+                    <div class="member-role">@m.Cargo</div>
+                </td>
+                <td>
+                    <div>@m.CorreoElectronico</div>
+                    <div>@m.Celular</div>
+                </td>
+                <td>
+                    <div>@m.Ciudad</div>
+                    <div>@m.Rango</div>
+                    <small>Ingreso: @FormatDate(m.FechaIngreso)</small>
+                </td>
+                <td>
+                    <div class="member-moto">@(!string.IsNullOrWhiteSpace(m.Moto) ? m.Moto : "Sin registro")</div>
+                    <div>@m.Marca</div>
+                    <small>@(m.CilindrajeCC.HasValue ? $"{m.CilindrajeCC} cc" : "Sin cilindraje")</small>
+                    <div>Placa: @m.PlacaMatricula</div>
+                </td>
+                <td>
+                    <small>Licencia: @FormatDate(m.FechaExpedicionLicenciaConduccion)</small><br />
+                    <small>SOAT: @FormatDate(m.FechaExpedicionSOAT)</small>
+                    <details>
+                        <summary>Contacto emergencia</summary>
+                        <div>@m.ContactoEmergenciaNombre (@m.ContactoEmergenciaRelacion)</div>
+                        <div>@m.ContactoEmergenciaTelefono</div>
+                    </details>
+                </td>
+                <td>
+                    <button class="btn btn-primary" @onclick="() => Editar(m.Id)">Editar</button>
+                    <button class="btn btn-danger" @onclick="() => Eliminar(m.Id)">Eliminar</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <div class="pagination">
+        <button class="btn btn-secondary" disabled="@(!CanGoPrev)" @onclick="Prev">&lt;</button>
+        <span>Pagina @currentPage de @totalPages</span>
+        <button class="btn btn-secondary" disabled="@(!CanGoNext)" @onclick="Next">&gt;</button>
+
+        <select class="input-select" value="@pageSize" @onchange="OnPageSizeChanged">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+        </select>
+    </div>
+}
+
+@code
+{
+    private List<MiembroDto>? items;
+    private bool isLoading;
+    private string? error;
+
+    private string? search;
+    private string? ciudad;
+    private string? rango;
+    private string? sort = "nombre";
+
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalPages = 1;
+
+    private string exportUrl = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            isLoading = true;
+            error = null;
+
+            var result = await Service.GetMiembrosAsync(search, ciudad, rango, currentPage, pageSize, sort);
+            items = result.Items.ToList();
+            currentPage = result.Page;
+            pageSize = result.PageSize;
+            totalPages = result.TotalPages;
+
+            exportUrl = Service.GetExportUrl(search, ciudad, rango, sort);
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al cargar miembros: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void Nuevo()
+    {
+        Nav.NavigateTo("/miembros/editar");
+    }
+
+    private void Editar(int id)
+    {
+        Nav.NavigateTo($"/miembros/editar/{id}");
+    }
+
+    private bool CanGoPrev => currentPage > 1;
+    private bool CanGoNext => currentPage < totalPages;
+
+    private async Task Prev()
+    {
+        if (!CanGoPrev) return;
+        currentPage--;
+        await Load();
+    }
+
+    private async Task Next()
+    {
+        if (!CanGoNext) return;
+        currentPage++;
+        await Load();
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize))
+        {
+            pageSize = newSize;
+            currentPage = 1;
+            await Load();
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        var confirmar = await JSRuntime.InvokeAsync<bool>(
+            "confirm",
+            new object[] { $"Eliminar miembro con ID {id}?" }
+        );
+
+        if (!confirmar)
+            return;
+
+        try
+        {
+            await Service.DeleteAsync(id);
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al eliminar: {ex.Message}";
+        }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null)
+            return;
+
+        try
+        {
+            await using var stream = file.OpenReadStream(10 * 1024 * 1024);
+            await Service.ImportCsvAsync(stream, file.Name);
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al importar CSV: {ex.Message}";
+        }
+    }
+
+    private static string FormatDate(DateTime? date)
+        => date?.ToString("yyyy-MM-dd") ?? "-";
+
+    private static string FormatNumero(MiembroDto dto)
+        => dto.NumeroMiembro.HasValue ? $"#{dto.NumeroMiembro:0000}" : "#----";
+
+    private static string StatusClass(string? estatus)
+        => (estatus ?? string.Empty).ToLowerInvariant() switch
+        {
+            "activo" => "status-chip-success",
+            "inactivo" => "status-chip-muted",
+            _ => "status-chip-info"
+        };
+}

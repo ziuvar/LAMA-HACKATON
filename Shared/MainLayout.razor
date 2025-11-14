@@ -1,0 +1,32 @@
+@using System.Security.Claims
+@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <span>L.A.M.A. Medellin Members</span>
+            <AuthorizeView>
+                <Authorized Context="ctx">
+                    <div class="user-chip">
+                        <div class="user-meta">
+                            <strong>@(ctx.User.Identity?.Name ?? "Usuario")</strong>
+                            <small>@ctx.User.FindFirst(ClaimTypes.Email)?.Value</small>
+                        </div>
+                        <a class="btn btn-secondary btn-small" href="/logout">Cerrar sesion</a>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn btn-primary btn-small" href="/login">Iniciar sesion</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>

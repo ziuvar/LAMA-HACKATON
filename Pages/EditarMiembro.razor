@@ -1,0 +1,238 @@
+@page "/miembros/editar/{Id:int?}"
+@attribute [Authorize(Roles = "Admin")]
+@inject MiembroService Service
+@inject NavigationManager Nav
+
+<h3>@(Id is null ? "Nuevo miembro" : "Editar miembro")</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <p style="color:red">@error</p>
+}
+
+@if (isLoading)
+{
+    <p>Cargando...</p>
+}
+else
+{
+    <EditForm Model="miembro" OnValidSubmit="Guardar">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-section">
+            <h4>Identidad del miembro</h4>
+            <div class="form-grid">
+                <div>
+                    <label>Nombre</label>
+                    <InputText class="input-text" @bind-Value="miembro.Nombre" />
+                </div>
+                <div>
+                    <label>Apellido</label>
+                    <InputText class="input-text" @bind-Value="miembro.Apellido" />
+                </div>
+                <div>
+                    <label>Numero de miembro</label>
+                    <InputNumber TValue="int?" class="input-text" @bind-Value="miembro.NumeroMiembro" />
+                </div>
+                <div>
+                    <label>Cargo</label>
+                    <InputText class="input-text" @bind-Value="miembro.Cargo" />
+                </div>
+                <div>
+                    <label>Rango</label>
+                    <InputText class="input-text" @bind-Value="miembro.Rango" />
+                </div>
+                <div>
+                    <label>Estatus</label>
+                    <InputText class="input-text" @bind-Value="miembro.Estatus" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4>Contacto y ubicacion</h4>
+            <div class="form-grid">
+                <div>
+                    <label>Correo electronico</label>
+                    <InputText class="input-text" @bind-Value="miembro.CorreoElectronico" />
+                </div>
+                <div>
+                    <label>Celular</label>
+                    <InputText class="input-text" @bind-Value="miembro.Celular" />
+                </div>
+                <div>
+                    <label>Ciudad</label>
+                    <InputText class="input-text" @bind-Value="miembro.Ciudad" />
+                </div>
+                <div>
+                    <label>Direccion</label>
+                    <InputText class="input-text" @bind-Value="miembro.Direccion" />
+                </div>
+                <div>
+                    <label>Padrino</label>
+                    <InputText class="input-text" @bind-Value="miembro.Padrino" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4>Documentos y salud</h4>
+            <div class="form-grid">
+                <div>
+                    <label>Cedula</label>
+                    <InputText class="input-text" @bind-Value="miembro.Cedula" />
+                </div>
+                <div>
+                    <label>RH</label>
+                    <InputText class="input-text" @bind-Value="miembro.RH" />
+                </div>
+                <div>
+                    <label>EPS</label>
+                    <InputText class="input-text" @bind-Value="miembro.EPS" />
+                </div>
+                <div>
+                    <label>Fecha ingreso</label>
+                    <InputDate TValue="DateTime?" class="input-text" @bind-Value="miembro.FechaIngreso" />
+                </div>
+                <div>
+                    <label>Fecha nacimiento</label>
+                    <InputDate TValue="DateTime?" class="input-text" @bind-Value="miembro.FechaNacimiento" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4>Motocicleta</h4>
+            <div class="form-grid">
+                <div>
+                    <label>Modelo</label>
+                    <InputText class="input-text" @bind-Value="miembro.Moto" />
+                </div>
+                <div>
+                    <label>Marca</label>
+                    <InputText class="input-text" @bind-Value="miembro.Marca" />
+                </div>
+                <div>
+                    <label>Anio / modelo</label>
+                    <InputNumber TValue="int?" class="input-text" @bind-Value="miembro.AnoModelo" />
+                </div>
+                <div>
+                    <label>Cilindraje (CC)</label>
+                    <InputNumber TValue="int?" class="input-text" @bind-Value="miembro.CilindrajeCC" />
+                </div>
+                <div>
+                    <label>Placa / matricula</label>
+                    <InputText class="input-text" @bind-Value="miembro.PlacaMatricula" />
+                </div>
+                <div>
+                    <label>Licencia conduccion</label>
+                    <InputDate TValue="DateTime?" class="input-text" @bind-Value="miembro.FechaExpedicionLicenciaConduccion" />
+                </div>
+                <div>
+                    <label>SOAT</label>
+                    <InputDate TValue="DateTime?" class="input-text" @bind-Value="miembro.FechaExpedicionSOAT" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4>Emergencias y archivos</h4>
+            <div class="form-grid">
+                <div>
+                    <label>Contacto emergencia</label>
+                    <InputText class="input-text" @bind-Value="miembro.ContactoEmergenciaNombre" />
+                </div>
+                <div>
+                    <label>Telefono contacto</label>
+                    <InputText class="input-text" @bind-Value="miembro.ContactoEmergenciaTelefono" />
+                </div>
+                <div>
+                    <label>Relacion</label>
+                    <InputText class="input-text" @bind-Value="miembro.ContactoEmergenciaRelacion" />
+                </div>
+                <div>
+                    <label>Foto URL</label>
+                    <InputText class="input-text" @bind-Value="miembro.FotoUrl" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Guardar</button>
+            <button class="btn btn-secondary" type="button" @onclick="Volver">Cancelar</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private MiembroDto miembro = new();
+    private bool isLoading;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        if (Id is null)
+        {
+            miembro = new MiembroDto();
+            return;
+        }
+
+        try
+        {
+            isLoading = true;
+            var existing = await Service.GetByIdAsync(Id.Value);
+            if (existing is null)
+            {
+                error = "No se encontro el miembro.";
+                miembro = new MiembroDto();
+            }
+            else
+            {
+                miembro = existing;
+            }
+        }
+        catch (Exception ex)
+        {
+            error = $"Error cargando miembro: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (Id is null || Id == 0)
+            {
+                var nuevoId = await Service.CreateAsync(miembro);
+                Id = nuevoId;
+            }
+            else
+            {
+                await Service.UpdateAsync(Id.Value, miembro);
+            }
+
+            Volver();
+        }
+        catch (Exception ex)
+        {
+            error = $"Error guardando: {ex.Message}";
+        }
+    }
+
+    private void Volver()
+    {
+        Nav.NavigateTo("/miembros");
+    }
+}
